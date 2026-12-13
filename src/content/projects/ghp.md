@@ -3,29 +3,33 @@ locale: en
 translationKey: ghp
 pathSlug: ghp
 published_at: "2026-10-22"
-updated_at: "2026-10-22"
+updated_at: "2026-12-12"
 title: "ghp: GitHub CLI Account Manager"
-description: "A Bash command-line tool for switching authenticated GitHub CLI accounts, managing login sessions, and setting up SSH commit signing keys."
+description: "A cross-platform Go CLI for switching GitHub CLI accounts, managing authentication sessions, and creating SSH commit-signing keys."
 seo_title: "GHP: GitHub CLI Account Manager | Lucas Bedatty"
-seo_description: "Manage GitHub CLI accounts, authentication sessions, and SSH commit-signing keys with ghp, a Bash tool that also supports GitHub Enterprise."
+seo_description: "Manage GitHub CLI accounts, authentication, and SSH signing keys with ghp, a cross-platform Go tool with GitHub Enterprise and MCP support."
 technologies:
-  - Bash
+  - Go 1.22+
   - GitHub CLI
   - fzf
   - SSH
   - Ed25519
   - GitHub Enterprise
+  - Model Context Protocol
+  - Bash
+  - Zsh
+  - PowerShell
 github_link: "https://github.com/Bedatty-Engineering/ghp"
-architecture_notes: "A standalone Bash executable manages accounts already authenticated with GitHub CLI. It uses the GitHub CLI for account and session operations, ssh-keygen for local Ed25519 signing keys, and GH_HOST to target GitHub Enterprise. The tool does not upload keys or store authentication data itself."
+architecture_notes: "A Go 1.22+ CLI manages identities already authenticated in GitHub CLI and delegates login state and token storage to gh. Cross-platform release binaries use thin Bash/Zsh or PowerShell wrappers for shell integration; GH_HOST selects GitHub Enterprise. The stdio MCP server reports account and auth status without tokens and hides account switching unless explicitly enabled. SSH signing-key setup verifies the selected identity and keeps Ed25519 private keys local."
 ---
 
 ## Overview
 
-`ghp` is a small account manager for [GitHub CLI](https://cli.github.com/). It switches between accounts already authenticated with `gh`, starts or ends login sessions, and can create or reuse an SSH signing key for an account.
+`ghp` is a Go account manager for [GitHub CLI](https://cli.github.com/). It switches between accounts already authenticated with `gh`, starts or ends login sessions, and creates or reuses an SSH signing key for an account. Release binaries support macOS, Linux, and Windows; Bash, Zsh, and PowerShell wrappers make the command convenient in the active shell.
 
 ## Requirements
 
-`ghp` runs on Bash 3.2 or later and requires GitHub CLI. Authenticate accounts with `gh auth login` before switching between them. The interactive picker requires [`fzf`](https://github.com/junegunn/fzf); `ssh-keygen` is needed for signing-key setup, and `curl` is used by remote install, update, and uninstall scripts. Commands other than the interactive menu work without `fzf`.
+Release binaries run on macOS, Linux, and Windows for amd64 and arm64. GitHub CLI is required and accounts must be authenticated with `gh auth login` before switching. `fzf` is needed only for the interactive picker, and `ssh-keygen` is needed for signing-key setup. Go 1.22+ is required to build from source. Bash/Zsh wrappers are available on macOS/Linux, with a PowerShell wrapper on Windows.
 
 ## Installation
 
@@ -43,6 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/ghp/main/script
 
 You can also clone the repository and run `./scripts/install.sh` from the checkout, optionally passing the destination directory. The executable can also run directly from a checkout as `./ghp`.
 
+On Windows, run `scripts/install.ps1` or download the matching release archive and verify its checksum before adding the install directory to `PATH`. Release archives cover macOS, Linux, and Windows on amd64 and arm64. Build from source with Go 1.22+ using `make build` on macOS/Linux or `go build` for Windows.
+
 ## Usage
 
 Run `ghp` to open the interactive account menu, or use a command directly:
@@ -55,6 +61,7 @@ ghp status                   # Show active account and auth status
 ghp login                    # Authenticate another account
 ghp logout [account]         # Log out (defaults to the active account)
 ghp signing-key [account]    # Create or reuse an SSH signing key
+ghp mcp                      # Start the read-only MCP server
 ghp help                     # Show command help
 ```
 
@@ -67,8 +74,12 @@ export GH_HOST=github.example.com
 
 ## SSH commit signing
 
-`ghp signing-key [account]` creates an Ed25519 key under `~/.ssh`, or updates the comment on a key previously generated for that host and account. It prints instructions for adding the public key to GitHub as a **Signing Key**; it does not upload the key. The private key stays on the local machine and should remain private.
+`ghp signing-key [account]` verifies the selected GitHub identity, creates an Ed25519 key under `~/.ssh` or updates the comment on a key previously generated for that host and account, then prints OS-specific instructions for adding the public key to GitHub as a **Signing Key**. It does not upload the key. The private key stays on the local machine and should remain private.
+
+## Agent interface
+
+`ghp mcp` serves `ghp.accounts.list` and `ghp.account.status` over stdio. It reports usernames and authentication status for the selected host and never returns tokens. Account switching is hidden by default because it changes the active GitHub CLI identity; pass `--allow-switch` to the server only when that operation is intended.
 
 ## Updates and privacy
 
-The repository includes scripts to update or uninstall the command from a checkout, with remote scripts available as well. The updater validates the downloaded script before replacing the installed command. GitHub CLI retains authentication; `ghp` does not contain account names or authentication data, and generated signing keys remain local.
+The repository includes update and uninstall scripts for supported operating systems. Release archives are checksummed, and platform-specific updaters verify the archive before replacing the executable and shell wrapper. GitHub CLI retains authentication; `ghp` does not store tokens, and generated signing keys remain local.
