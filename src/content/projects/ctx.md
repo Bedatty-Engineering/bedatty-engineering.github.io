@@ -5,9 +5,9 @@ pathSlug: context-manager
 published_at: "2026-12-10"
 updated_at: "2026-12-12"
 title: "ctx: Ready-to-use Engineering Contexts"
-description: "A context manager that prepares AWS, GitHub, environment variables, and optional VPN settings for developers and AI agents."
+description: "A local context manager that prepares AWS, GitHub, environment variables, and VPN settings, with global Codex and Claude integration for AI agents."
 seo_title: "ctx Context Manager | Lucas Bedatty"
-seo_description: "Explore ctx, a CLI for activating reusable engineering contexts across AWS, GitHub, environment variables, VPNs, and AI agent workflows."
+seo_description: "Explore ctx, a CLI and MCP server for managing reusable engineering contexts across AWS, GitHub, environment variables, and VPNs from Codex and Claude in any repository."
 technologies:
   - Go
   - JSON
@@ -19,7 +19,7 @@ technologies:
   - Shell Integration
   - TUI
 github_link: "https://github.com/Bedatty-Engineering/context-manger"
-architecture_notes: "A Go 1.22+ CLI reads named contexts from a permission-restricted local JSON file. Provider adapters prepare AWS settings through awsp and GitHub settings through ghp, then apply them only to a child command or shell. A small Bash/Zsh integration is sourced when the parent shell itself must change. The MCP stdio server exposes context discovery and planning without returning variable values; command execution is a separate opt-in."
+architecture_notes: "A Go 1.22+ CLI reads named contexts from a permission-restricted local JSON file. A one-shot installer can register user-scoped MCP servers and persistent global guidance for Codex and Claude, making ctx available across repositories. Context creation and editing and command execution use separate opt-in MCP permissions. Optional awsp and ghp MCPs provide read-only profile and account discovery."
 ---
 
 ## Overview
@@ -33,10 +33,13 @@ A context can select an AWS profile through awsp, choose a GitHub identity throu
 ~~~mermaid
 flowchart LR
   User["👩‍💻 Developer"] --> CLI["🧩 ctx CLI and TUI"]
-  Agent["🤖 Codex or Claude"] --> MCP["🔌 MCP stdio server"]
+  Agent["🤖 Codex or Claude"] --> MCP["🔌 User-scoped MCP"]
+  Agent --> Providers["🔎 awsp and ghp MCPs"]
   CLI --> Config[("📄 Local context config")]
-  MCP -. "read-only discovery and plan" .-> Config
-  MCP -. "execution only with --allow-exec" .-> CLI
+  MCP -. "discover and plan" .-> Config
+  MCP -. "manage with --allow-manage" .-> Config
+  MCP -. "execute with --allow-exec" .-> CLI
+  Providers -. "list local profiles and accounts" .-> Agent
   Config --> AWS["☁️ AWS profile"]
   Config --> GitHub["🐙 GitHub identity"]
   Config --> Env["🔧 Environment and VPN"]
@@ -49,11 +52,17 @@ flowchart LR
 
 The CLI can activate a context in the current shell, run one command with its settings, or open an interactive shell. Switching contexts also replaces the environment variables associated with the previous context; clearing the session removes them.
 
-MCP clients can discover configured contexts. Execution is an explicit opt-in, so an agent can navigate available environments without automatically receiving permission to run commands.
+Run the one-shot installer once per machine to register ctx as a user-scoped MCP and install global Codex/Claude guidance. After restarting the agent app, the setup applies to new sessions in every repository. Agents can detect the current repository, discover contexts, and—when `--allow-manage` is enabled—create or update context definitions. Command execution remains a separate opt-in through `--allow-exec`.
 
 ## Setup and operations
 
-The interactive menu supports creating, editing, selecting, and deleting contexts. AWS profiles and GitHub accounts can be selected from awsp and ghp when those tools are installed; users can also enter values manually. Configuration can be reviewed with a plan before activation.
+Install and configure global Codex/Claude access in one step on macOS or Linux:
+
+~~~sh
+curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/context-manger/main/scripts/install-release.sh | bash
+~~~
+
+The interactive menu supports creating, editing, selecting, and deleting contexts. AWS profiles and GitHub accounts can be selected from awsp and ghp when those tools are installed; users can also enter values manually. When available, setup registers their standalone MCPs in read-only mode so agents can list local AWS profiles and GitHub accounts. Configuration can be reviewed with a plan before activation.
 
 ctx is designed to work with existing command-line tools rather than owning their credentials. AWS and GitHub authentication remain managed by the AWS CLI and GitHub CLI, while ctx coordinates which settings are active for a task.
 
@@ -65,6 +74,6 @@ A child process cannot change its parent shell, so changing the current session 
 
 ## Agent interface and credential ownership
 
-The MCP server communicates over stdio. By default it supports read-only discovery and planning, and it does not return environment variable values. Direct command execution is exposed only when the server starts with `--allow-exec`, making that capability a separate operator choice.
+The MCP server communicates over stdio. Context creation and updates are enabled with `--allow-manage`; deleting a context requires an explicit user request. Direct command execution is exposed separately with `--allow-exec`, and remains disabled by default. Context tools do not return environment variable values. Standalone awsp and ghp MCP integrations are read-only for profile and account discovery.
 
 The tool coordinates existing credential managers instead of storing cloud credentials: AWS authentication remains with AWS CLI and `awsp`, while GitHub authentication remains with GitHub CLI and `ghp`. Selected tokens are passed to a child command when needed; ctx does not contact a hosted service. This keeps the context definition portable while making clear that any configured environment values and VPN commands remain local configuration that the operator must protect.
