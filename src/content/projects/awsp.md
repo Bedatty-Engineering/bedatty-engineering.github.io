@@ -3,7 +3,7 @@ locale: en
 translationKey: awsp
 pathSlug: awsp
 published_at: "2026-10-22"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 title: "awsp: AWS CLI Profile Switcher"
 description: "A cross-platform Go CLI for switching AWS profiles, managing SSO sessions, checking credentials, and applying profile regions to the current shell."
 seo_title: "AWSP: AWS CLI Profile Switcher | Lucas Bedatty"
@@ -44,19 +44,15 @@ The CLI is written in Go 1.22+ and release binaries are available for macOS, Lin
 
 ## Installation
 
-Install the latest version with the project's installer:
+Install the latest version with the project's one-shot installer:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/awsp/main/scripts/install.sh | bash
 ```
 
-By default, the command is installed in `~/.local/bin` and the shell integration in `~/.local/share/awsp`. Make sure `~/.local/bin` is on your `PATH`, then add this line to `~/.zshrc` or `~/.bashrc`:
+By default, the command is installed in `~/.local/bin` and the shell integration in `~/.local/share/awsp`. The installer configures the shell startup file and registers the user-scope MCP for Codex and Claude Code when either client is installed. This makes `awsp` available in all repositories and sessions after restarting the agent client.
 
-```sh
-source "$HOME/.local/share/awsp/awsp.sh"
-```
-
-Restart the shell or source the file once to enable the integration. The installer also supports custom install and data directories through `AWSP_INSTALL_DIR` and `AWSP_DATA_DIR`. Alternatively, clone the repository and run `./scripts/install.sh` from the checkout. On Windows, download the matching release ZIP, add its directory to `PATH`, and load the PowerShell wrapper from that release. To build from source, install Go and run `make build`.
+For a custom shell setup, add `source "$HOME/.local/share/awsp/awsp.sh"` to `~/.zshrc` or `~/.bashrc`. The installer also supports custom install and data directories through `AWSP_INSTALL_DIR` and `AWSP_DATA_DIR`. Alternatively, clone the repository and run `./scripts/install.sh` from the checkout. On Windows, run `irm https://raw.githubusercontent.com/Bedatty-Engineering/awsp/main/scripts/install.ps1 | iex`. To build from source, install Go and run `make build`.
 
 ## Usage
 
@@ -71,6 +67,8 @@ awsp login [profile]    # Start SSO login (defaults to AWS_PROFILE)
 awsp logout             # Log out of all SSO sessions
 awsp clear              # Clear profile and region variables
 awsp mcp                # Start the read-only MCP server
+awsp agent setup        # Configure Codex/Claude globally for this user
+awsp agent remove       # Remove managed agent configuration
 awsp help               # Show command help
 ```
 
@@ -85,6 +83,6 @@ The project includes update and uninstall scripts; the release updater verifies 
 
 ## Agent interface and design choices
 
-`awsp mcp` exposes profile discovery, authentication status, and preparation data over stdio. It returns profile names, regions, SSO configuration status, authentication state, and non-secret environment values, but cannot change its MCP client's environment. SSO login is opt-in with `--allow-auth` because it modifies the local AWS SSO cache and may open a browser.
+`awsp mcp` exposes profile discovery, authentication status, and preparation data over stdio. It returns profile names, regions, SSO configuration status, authentication state, and non-secret environment values, but cannot change its MCP client's environment. Run `awsp agent setup` once to register the MCP globally for the current user; the installer does this automatically when Codex or Claude Code is already installed. SSO login is opt-in with `--allow-auth` because it modifies the local AWS SSO cache and may open a browser. `awsp agent remove` removes the registration and managed instructions.
 
 The Go executable provides one implementation across operating systems; thin shell wrappers handle the environment boundary a standalone process cannot cross. `awsp` leaves profile and credential management to AWS CLI v2 and does not create or edit credential files.

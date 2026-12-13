@@ -3,7 +3,7 @@ locale: pt
 translationKey: ghp
 pathSlug: ghp
 published_at: "2026-10-22"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 title: "ghp: Gerenciador de Contas do GitHub CLI"
 description: "Uma CLI multiplataforma em Go para alternar contas do GitHub CLI, gerenciar autenticação e criar chaves SSH para assinatura de commits."
 seo_title: "GHP: Gerenciador de Contas GitHub CLI | Lucas Bedatty"
@@ -20,7 +20,7 @@ technologies:
   - Zsh
   - PowerShell
 github_link: "https://github.com/Bedatty-Engineering/ghp"
-architecture_notes: "Uma CLI em Go 1.22+ gerencia identidades já autenticadas no GitHub CLI e delega ao gh o estado de login e armazenamento de tokens. Binários multiplataforma usam wrappers finos Bash/Zsh ou PowerShell para integração com o shell; GH_HOST seleciona GitHub Enterprise. O servidor MCP por stdio informa contas e autenticação sem tokens e oculta a troca de conta por padrão. A configuração de assinatura SSH verifica a identidade selecionada e mantém chaves privadas Ed25519 na máquina."
+architecture_notes: "Uma CLI em Go 1.22+ gerencia identidades já autenticadas no GitHub CLI e delega ao gh o estado de login e armazenamento de tokens. Binários multiplataforma usam wrappers finos Bash/Zsh ou PowerShell para integração com o shell; GH_HOST seleciona GitHub Enterprise. O servidor MCP por stdio informa contas e autenticação sem tokens e oculta a troca de conta por padrão. O instalador registra o MCP no escopo do usuário para Codex e Claude Code quando algum deles está instalado, deixando-o disponível em todos os repositórios e sessões. A configuração de assinatura SSH verifica a identidade selecionada e mantém chaves privadas Ed25519 na máquina."
 ---
 
 ## Visão geral
@@ -33,11 +33,16 @@ Os binários de release funcionam em macOS, Linux e Windows para amd64 e arm64. 
 
 ## Instalação
 
-Instale a versão mais recente usando o instalador do projeto:
+Instale a versão mais recente usando o instalador one-shot do projeto:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/ghp/main/scripts/install.sh | bash
 ```
+
+O instalador configura o arquivo de inicialização do shell e registra o MCP no
+escopo do usuário quando Codex ou Claude Code já está instalado. No Windows,
+ele também configura `PATH`, o perfil PowerShell e o MCP se esses clients
+estiverem presentes.
 
 Por padrão, o instalador copia `ghp` para `~/.local/bin`. Verifique se esse diretório está no `PATH`. Para usar outro diretório, defina `GHP_INSTALL_DIR`:
 
@@ -47,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/ghp/main/script
 
 Também é possível clonar o repositório e executar `./scripts/install.sh`, passando opcionalmente o diretório de destino. O executável pode ser usado diretamente do checkout com `./ghp`.
 
-No Windows, execute `scripts/install.ps1` ou baixe o arquivo da release correspondente e verifique seu checksum antes de adicionar o diretório de instalação ao `PATH`. Há arquivos de release para macOS, Linux e Windows em amd64 e arm64. Para compilar com Go 1.22+, use `make build` em macOS/Linux ou `go build` para Windows.
+No Windows, execute `irm https://raw.githubusercontent.com/Bedatty-Engineering/ghp/main/scripts/install.ps1 | iex`. O instalador verifica o checksum, configura `PATH` e o perfil PowerShell, e registra o MCP se Codex ou Claude Code estiver instalado. Há arquivos de release para macOS, Linux e Windows em amd64 e arm64. Para compilar com Go 1.22+, use `make build` em macOS/Linux ou `go build` para Windows.
 
 ## Uso
 
@@ -62,6 +67,8 @@ ghp login                    # Autenticar outra conta
 ghp logout [conta]           # Sair (usa a conta ativa por padrão)
 ghp signing-key [conta]     # Criar ou reutilizar chave de assinatura SSH
 ghp mcp                      # Iniciar o servidor MCP somente para leitura
+ghp agent setup              # Configurar Codex/Claude globalmente para este usuário
+ghp agent remove             # Remover a configuração gerenciada do agent
 ghp help                     # Mostrar a ajuda dos comandos
 ```
 
@@ -78,7 +85,7 @@ export GH_HOST=github.example.com
 
 ## Interface para agentes
 
-`ghp mcp` oferece `ghp.accounts.list` e `ghp.account.status` por stdio. Ele informa nomes de usuário e estado de autenticação para o host selecionado e nunca retorna tokens. A troca de conta fica oculta por padrão porque altera a identidade ativa do GitHub CLI; use `--allow-switch` no servidor somente quando essa operação for desejada.
+`ghp mcp` oferece `ghp.accounts.list` e `ghp.account.status` por stdio. Ele informa nomes de usuário e estado de autenticação para o host selecionado e nunca retorna tokens. Execute `ghp agent setup` uma vez para registrar o MCP globalmente para o usuário atual; o instalador faz isso quando Codex ou Claude Code já está instalado. A troca de conta fica oculta por padrão porque altera a identidade ativa do GitHub CLI. `ghp agent remove` remove o registro e as instruções gerenciadas.
 
 ## Atualização e privacidade
 

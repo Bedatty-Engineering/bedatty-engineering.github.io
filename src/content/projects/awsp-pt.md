@@ -3,7 +3,7 @@ locale: pt
 translationKey: awsp
 pathSlug: awsp
 published_at: "2026-10-22"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 title: "awsp: Seletor de Perfis da AWS CLI"
 description: "Uma CLI multiplataforma em Go para alternar perfis AWS, gerenciar sessões SSO, verificar credenciais e aplicar regiões ao shell atual."
 seo_title: "AWSP: Seletor de Perfis AWS CLI | Lucas Bedatty"
@@ -19,7 +19,7 @@ technologies:
   - PowerShell
   - Integração com Shell
 github_link: "https://github.com/Bedatty-Engineering/awsp"
-architecture_notes: "Uma CLI em Go 1.22+ lê perfis existentes da AWS CLI e delega operações de credenciais e SSO à AWS CLI v2. Ela verifica autenticação com AWS STS e devolve mudanças de shell para wrappers finos em Bash, Zsh ou PowerShell, que aplicam perfil e região à sessão atual. O servidor MCP por stdio oferece descoberta de perfis somente para leitura por padrão; login SSO só fica disponível com uma opção explícita."
+architecture_notes: "Uma CLI em Go 1.22+ lê perfis existentes da AWS CLI e delega operações de credenciais e SSO à AWS CLI v2. Ela verifica autenticação com AWS STS e devolve mudanças de shell para wrappers finos em Bash, Zsh ou PowerShell, que aplicam perfil e região à sessão atual. O servidor MCP por stdio oferece descoberta de perfis somente para leitura por padrão; login SSO só fica disponível com uma opção explícita. O instalador registra o MCP no escopo do usuário para Codex e Claude Code, deixando-o disponível em todos os repositórios e sessões."
 ---
 
 ## Visão geral
@@ -44,19 +44,15 @@ A CLI é escrita em Go 1.22+ e os binários de release estão disponíveis para 
 
 ## Instalação
 
-Instale a versão mais recente usando o instalador do projeto:
+Instale a versão mais recente usando o instalador one-shot do projeto:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Bedatty-Engineering/awsp/main/scripts/install.sh | bash
 ```
 
-Por padrão, o comando é instalado em `~/.local/bin` e a integração com o shell em `~/.local/share/awsp`. Verifique se `~/.local/bin` está no `PATH` e adicione esta linha ao `~/.zshrc` ou `~/.bashrc`:
+Por padrão, o comando é instalado em `~/.local/bin` e a integração com o shell em `~/.local/share/awsp`. O instalador configura o arquivo de inicialização do shell e registra o MCP no escopo do usuário para Codex e Claude Code quando algum deles está instalado. Assim, o `awsp` fica disponível em todos os repositórios e sessões após reiniciar o cliente do agent.
 
-```sh
-source "$HOME/.local/share/awsp/awsp.sh"
-```
-
-Reinicie o shell ou carregue o arquivo uma vez para ativar a integração. O instalador também aceita diretórios personalizados pelas variáveis `AWSP_INSTALL_DIR` e `AWSP_DATA_DIR`. Como alternativa, clone o repositório e execute `./scripts/install.sh` dentro dele. No Windows, baixe o ZIP da release correspondente, adicione o diretório ao `PATH` e carregue o wrapper PowerShell daquela versão. Para compilar a partir do código, instale Go e execute `make build`.
+Para configurar o shell manualmente ou usar diretórios personalizados, adicione `source "$HOME/.local/share/awsp/awsp.sh"` ao `~/.zshrc` ou `~/.bashrc`; `AWSP_INSTALL_DIR` e `AWSP_DATA_DIR` definem diretórios alternativos. Também é possível clonar o repositório e executar `./scripts/install.sh`. No Windows, execute `irm https://raw.githubusercontent.com/Bedatty-Engineering/awsp/main/scripts/install.ps1 | iex`. Para compilar a partir do código, instale Go e execute `make build`.
 
 ## Uso
 
@@ -71,6 +67,8 @@ awsp login [perfil]     # Iniciar login SSO (usa AWS_PROFILE por padrão)
 awsp logout             # Encerrar todas as sessões SSO
 awsp clear              # Limpar variáveis de perfil e região
 awsp mcp                # Iniciar o servidor MCP somente para leitura
+awsp agent setup        # Configurar Codex/Claude globalmente para este usuário
+awsp agent remove       # Remover a configuração gerenciada do agent
 awsp help               # Mostrar a ajuda dos comandos
 ```
 
